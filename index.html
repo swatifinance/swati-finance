@@ -60,7 +60,6 @@ table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px
 </div></div>
 <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Photo / Code</th><th>Customer Naam</th><th>Mobile / Aadhar / Gmail</th><th>Bacha Balance</th><th>Byaj % / Due</th><th>Is Avadhi Jama</th><th>Paid / Dues / Profit</th><th>Action</th></tr></thead><tbody id="customerTableBody"></tbody></table></div></div>
 </div></div>
-
 <div id="customerModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce" id="custModalTitle">Naya Customer</h3>
 <label>Photo Upload (5MB tak)</label><input type="file" accept="image/*" id="custPhotoUpload" onchange="previewPhoto(this,'custPhotoUrl','custPhotoPreview')" />
 <img id="custPhotoPreview" class="avatar" style="width:60px;height:60px;margin-top:6px;display:none" />
@@ -84,7 +83,6 @@ table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px
 <label>Note</label><textarea id="custNote" rows="2"></textarea>
 <div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeCustomerModal()">Band Karein</button><button class="btn btn-green" onclick="saveCustomer()">✅ Save Karein</button></div>
 </div></div>
-
 <div id="paymentModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce">💰 Payment Entry</h3>
 <p id="payCustInfo" style="font-size:13px"></p>
 <label>Payment Prakar</label><select id="payType"><option value="INTEREST">Masik Byaj</option><option value="EMI">EMI Kist</option><option value="PRINCIPAL">Mool Rashi</option><option value="EXTRA">Extra Paisa</option></select>
@@ -93,7 +91,6 @@ table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px
 <label>Note / Receipt No.</label><input type="text" id="payNote" placeholder="Note Dalein" />
 <div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closePaymentModal()">Band Karein</button><button class="btn btn-green" onclick="savePayment()">✅ Payment Save Karein</button></div>
 </div></div>
-
 <div id="receiptModal" class="modal-backdrop hidden"><div class="modal"><div id="receiptContent"></div>
 <div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeReceiptModal()">Band Karein</button><button class="btn btn-green" onclick="window.print()">🖨️ Print / PDF</button></div>
 </div></div>
@@ -104,10 +101,9 @@ table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px
 <label>Naya Password</label><input type="password" id="newPass" />
 <div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closePassModal()">Band Karein</button><button class="btn btn-green" onclick="changePassword()">✅ Badlein</button></div>
 </div></div>
-
 <script>
 let customers=[],payments=[],currentUser=null,currentCustomerCode=null,currentFilter='ALL',editingCustCode=null;
-const MAIN_RATE=2, ADMIN_ID='admin', ADMIN_PASS='1234';
+const MAIN_RATE=2, ADMIN_ID='admin', ADMIN_HASH='193d739f6e6e476771e853b27da30127607e15c54688a5c0da2d2fe1ea717cfb';
 const $=id=>document.getElementById(id);
 const inr=n=>{try{return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}catch(e){return '₹'+(n||0)}};
 const todayISO=()=>new Date().toISOString().slice(0,10);
@@ -124,7 +120,7 @@ function isPaid(c){return interestDue(c)<=0}
 function getPeriodFilter(){return {mode:$('viewMode').value,month:$('selectedMonth').value,year:$('selectedYear').value}}
 function inPeriod(p){let f=getPeriodFilter();if(f.mode==='ALL_TIME')return true;if(f.mode==='YEAR')return String(p.date||'').startsWith(String(f.year));if(f.mode==='MONTH'){if(!f.month)return true;return String(p.date||'').startsWith(f.month)}return true}
 function periodPaid(c){return payments.filter(p=>p.custCode===c.code&&inPeriod(p)).reduce((s,p)=>s+Number(p.amount||0),0)}
-function handleLogin(){let role=$('loginRole').value;let id=$('loginId').value.trim();let pass=$('loginPass').value.trim();if(role==='ADMIN'){if(id===ADMIN_ID&&(pass===localStorage.getItem('swati_admin_pass')||pass===ADMIN_PASS)){currentUser={role:'ADMIN',name:'Top Admin',code:'ADMIN'};showApp();return}alert('Admin ID ya Password galat hai!');return}let c=customers.find(x=>x.code===id||x.mobile===id);if(!c){alert('Customer nahi mila!');return}if(c.pass!==pass){alert('Password galat hai!');return}currentUser={role:'CUSTOMER',name:c.name,code:c.code};showApp()}
+async function handleLogin(){let role=$('loginRole').value;let id=$('loginId').value.trim();let pass=$('loginPass').value.trim();if(role==='ADMIN'){let buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pass));let hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');if(id===ADMIN_ID&&(hash===ADMIN_HASH||pass===localStorage.getItem('swati_admin_pass'))){currentUser={role:'ADMIN',name:'Top Admin',code:'ADMIN'};showApp();return}alert('Admin ID ya Password galat hai!');return}let c=customers.find(x=>x.code===id||x.mobile===id);if(!c){alert('Customer nahi mila!');return}if(c.pass!==pass){alert('Password galat hai!');return}currentUser={role:'CUSTOMER',name:c.name,code:c.code};showApp()}
 function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('loggedUserLabel').textContent='Logged in: '+currentUser.name+' ('+currentUser.role+')';renderAll()}
 function logout(){currentUser=null;$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
 function setFilter(f){currentFilter=f;renderAll()}
@@ -146,11 +142,11 @@ function openHistoryModal(code){let list=payments.filter(p=>!code||p.custCode===
 function closeHistoryModal(){$('historyModal').classList.add('hidden')}
 function openPassModal(){$('passModal').classList.remove('hidden')}
 function closePassModal(){$('passModal').classList.add('hidden')}
-function changePassword(){let oldP=$('oldPass').value;let newP=$('newPass').value;if(currentUser.role==='ADMIN'){let saved=localStorage.getItem('swati_admin_pass')||ADMIN_PASS;if(oldP!==saved){alert('Purana password galat hai!');return}localStorage.setItem('swati_admin_pass',newP);alert('Admin password badal gaya!');closePassModal();return}let c=getCustomer(currentUser.code);if(c.pass!==oldP){alert('Purana password galat hai!');return}c.pass=newP;saveData();alert('Password badal gaya!');closePassModal()}
+function changePassword(){let oldP=$('oldPass').value;let newP=$('newPass').value;if(currentUser.role==='ADMIN'){let saved=localStorage.getItem('swati_admin_pass')||ADMIN_HASH;if(oldP!==saved){alert('Purana password galat hai!');return}localStorage.setItem('swati_admin_pass',newP);alert('Admin password badal gaya!');closePassModal();return}let c=getCustomer(currentUser.code);if(c.pass!==oldP){alert('Purana password galat hai!');return}c.pass=newP;saveData();alert('Password badal gaya!');closePassModal()}
 function exportBackupJSON(){let data={customers,payments,exportedAt:new Date().toISOString()};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='swati-backup-'+todayISO()+'.json';a.click()}
 function importBackupJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=ev=>{try{let d=JSON.parse(ev.target.result);if(d.customers)customers=d.customers;if(d.payments)payments=d.payments;saveData();renderAll();alert('Backup Load ho gaya!')}catch(err){alert('Backup file galat hai!')}};r.readAsText(f)}
 function exportExcelCSV(){let rows=[['Code','Name','Mobile','Email','Address','Aadhar','Loan','Balance','Due Interest','Paid Period','Profit']];customers.forEach(c=>{rows.push([c.code,c.name,c.mobile,c.email||'',c.address||'',c.aadhar,c.loanAmount,loanBalance(c),interestDue(c),periodPaid(c),profitFor(c)])});let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='swati-customers-'+todayISO()+'.csv';a.click()}
-function init(){loadData();$('selectedMonth').value=new Date().toISOString().slice(0,7);if(customers.length===0){customers=[{code:'C-101',name:'Demo Customer',mobile:'9876543210',email:'demo@gmail.com',address:'Delhi',aadhar:'123456789012',pass:'1111',loanAmount:20000,monthlyInterest:400,rate:2,date:todayISO(),upline:'',branch:'Delhi',note:'Demo',photoUrl:'',aadharPhoto:'',createdAt:todayISO()}];saveData()}renderAll()}
+function init(){loadData();$('selectedMonth').value=new Date().toISOString().slice(0,7);renderAll()}
 init();
 </script>
 </body>
