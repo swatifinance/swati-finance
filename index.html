@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swati Finance Management</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif} body{margin:0;background:#f1f5f9;color:#0f172a}
+.hidden{display:none!important} header{background:#7e22ce;color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:18px}
+.btn{border:none;border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:12.5px;background:#2563eb;color:#fff}
+.btn-green{background:#15803d}.btn-wa{background:#16a34a}.btn-red{background:#b91c1c}.btn-amber{background:#b45309}.btn-outline{background:#fff;color:#7e22ce;border:1px solid #7e22ce}
+.container{max-width:1320px;margin:18px auto;padding:0 15px}.card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:16px;border:1px solid #e2e8f0}
+.login-box{max-width:400px;margin:70px auto} label{display:block;font-size:12px;font-weight:600;margin:8px 0 4px;color:#334155}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;background:#fff}
+.grid-5{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.stat-box{background:#f8fafc;border-left:4px solid #2563eb;padding:12px;border-radius:8px}.stat-title{font-size:12px;color:#64748b;font-weight:600}.stat-val{font-size:18px;font-weight:700;margin-top:4px}.stat-sub{font-size:11px;color:#64748b;margin-top:3px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700}.badge-paid{background:#dcfce7;color:#15803d}.badge-due{background:#fee2e2;color:#b91c1c}.badge-profit{background:#f3e8ff;color:#7e22ce}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle} th{background:#f8fafc}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.modal{background:#fff;border-radius:10px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;padding:18px}
+.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#cbd5e1}
+.action-group{display:flex;flex-wrap:wrap;gap:4px}.receipt-box{border:1px solid #cbd5e1;border-radius:8px;padding:16px;background:#f8fafc}.receipt-box h3{margin:0 0 6px;color:#7e22ce;text-align:center}.receipt-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #cbd5e1;font-size:13px}
+</style>
+</head>
+<body>
+<div id="loginView" class="card login-box">
+<h2 style="margin-top:0;color:#7e22ce">🔐 Swati Finance Management</h2>
+<p style="font-size:12px;color:#64748b">Admin: <b>admin</b> / <b>1234</b> | Main % = <b>2% Fix</b></p>
+<label>Role</label><select id="loginRole"><option value="ADMIN">Top Admin</option><option value="CUSTOMER">Customer</option></select>
+<label>User ID / Customer Code</label><input type="text" id="loginId" value="admin" />
+<label>Password</label><input type="password" id="loginPass" value="1234" />
+<button class="btn" style="width:100%;margin-top:14px;padding:10px" onclick="handleLogin()">Login Karein</button>
+</div>
+<div id="appView" class="hidden">
+<header><div><h1>📊 Swati Finance Management</h1><small id="loggedUserLabel"></small></div>
+<div class="toolbar" style="margin:0">
+<button class="btn btn-amber" onclick="openPassModal()">🔑 Password Badlein</button>
+<button class="btn btn-outline" onclick="exportBackupJSON()">💾 Backup Save</button>
+<label class="btn btn-outline" style="margin:0;cursor:pointer">📂 Backup Load <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" /></label>
+<button class="btn btn-green" onclick="exportExcelCSV()">📥 Excel (CSV)</button>
+<button class="btn btn-red" onclick="logout()">Logout</button>
+</div></header><div class="container">
+<div class="card"><div class="toolbar" style="justify-content:space-between;margin-bottom:10px">
+<div class="toolbar" style="margin:0"><strong>📅 Avadhi:</strong>
+<select id="viewMode" style="width:auto" onchange="renderAll()"><option value="MONTH">Masik</option><option value="YEAR">Varshik</option><option value="ALL_TIME">Kul</option></select>
+<input type="month" id="selectedMonth" style="width:auto" onchange="renderAll()" />
+<select id="selectedYear" style="width:auto" onchange="renderAll()"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
+<span style="font-size:12px;background:#f3e8ff;padding:4px 8px;border-radius:99px"><b>Main % = 2% Fix</b></span>
+</div></div><div class="grid-5" id="summaryCards"></div></div>
+<div class="card"><div class="toolbar" style="margin-bottom:0">
+<input type="text" id="searchInput" style="flex:1;min-width:240px" placeholder="🔍 Code, Naam, Mobile ya Aadhar se khojein..." oninput="renderAll()" />
+<button class="btn" onclick="setFilter('ALL')">Sabhi</button>
+<button class="btn btn-outline" onclick="setFilter('PAID')">Paid ✅</button>
+<button class="btn btn-outline" onclick="setFilter('DUE')">Dues ⚠️</button>
+<button class="btn btn-outline" onclick="setFilter('PROFIT')">Profit ✨</button>
+<button class="btn btn-amber" onclick="openHistoryModal(null)">📜 History</button>
+<button class="btn btn-green" onclick="openCustomerModal(null)">+ Naya Customer</button>
+</div></div>
+<div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Photo / Code</th><th>Customer Naam</th><th>Mobile / Aadhar / Gmail</th><th>Bacha Balance</th><th>Byaj % / Due</th><th>Is Avadhi Jama</th><th>Paid / Dues / Profit</th><th>Action</th></tr></thead><tbody id="customerTableBody"></tbody></table></div></div>
+</div></div>
+
+<div id="customerModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce" id="custModalTitle">Naya Customer</h3>
+<label>Photo Upload (5MB tak)</label><input type="file" accept="image/*" id="custPhotoUpload" onchange="previewPhoto(this,'custPhotoUrl','custPhotoPreview')" />
+<img id="custPhotoPreview" class="avatar" style="width:60px;height:60px;margin-top:6px;display:none" />
+<input type="hidden" id="custPhotoUrl" />
+<label>Aadhaar Photo Upload</label><input type="file" accept="image/*" id="custAadharUpload" onchange="previewPhoto(this,'custAadharPhoto','custAadharPreview')" />
+<img id="custAadharPreview" style="width:120px;margin-top:6px;display:none;border-radius:6px" />
+<input type="hidden" id="custAadharPhoto" />
+<label>Naam *</label><input type="text" id="custName" placeholder="Poora Naam" />
+<label>Mobile Number *</label><input type="text" id="custMobile" placeholder="10 ank ka mobile" />
+<label>Gmail / Email</label><input type="text" id="custEmail" placeholder="jaise - abc@gmail.com" />
+<label>Address / Pata *</label><textarea id="custAddress" rows="2" placeholder="Poora pata - Gaon / Mohalla, Sheher, Pin Code"></textarea>
+<label>Aadhar Number *</label><input type="text" id="custAadhar" placeholder="12 ank ka Aadhar" />
+<div class="grid-2"><div><label>Password *</label><input type="text" id="custPass" placeholder="Kam se kam 4 ank" /></div>
+<div><label>Serial Code (Auto)</label><input type="text" id="custCode" disabled /></div></div>
+<div class="grid-2"><div><label>Loan Rashi (₹) *</label><input type="number" id="custLoanAmount" placeholder="Jaise 20000" oninput="autoInterest()" /></div>
+<div><label>Masik Byaj (₹) - Auto 2%</label><input type="number" id="custMonthlyInterest" placeholder="Auto banega" readonly /></div></div>
+<div class="grid-2"><div><label>Byaj Dar %</label><input type="number" step="0.1" id="custRate" value="2" readonly /></div>
+<div><label>Dinank (Byaj Shuru)</label><input type="date" id="custDate" /></div></div>
+<div class="grid-2"><div><label>Upline</label><select id="custUpline"></select></div>
+<div><label>Branch</label><select id="custBranch"><option value="">Koi Branch Nahi</option><option value="Delhi">Delhi</option><option value="Noida">Noida</option><option value="Gurugram">Gurugram</option><option value="Faridabad">Faridabad</option><option value="Ghaziabad">Ghaziabad</option></select></div></div>
+<label>Note</label><textarea id="custNote" rows="2"></textarea>
+<div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeCustomerModal()">Band Karein</button><button class="btn btn-green" onclick="saveCustomer()">✅ Save Karein</button></div>
+</div></div>
+
+<div id="paymentModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce">💰 Payment Entry</h3>
+<p id="payCustInfo" style="font-size:13px"></p>
+<label>Payment Prakar</label><select id="payType"><option value="INTEREST">Masik Byaj</option><option value="EMI">EMI Kist</option><option value="PRINCIPAL">Mool Rashi</option><option value="EXTRA">Extra Paisa</option></select>
+<label>Rashi (₹) *</label><input type="number" id="payAmount" placeholder="Rashi Dalein" />
+<div class="grid-2"><div><label>Mahina / Tarikh</label><input type="month" id="payMonth" /></div><div><label>Payment Method</label><select id="payMethod"><option value="Nakad">Nakad</option><option value="Bank Transfer">Bank Transfer</option><option value="UPI">UPI</option><option value="Cheque">Cheque</option></select></div></div>
+<label>Note / Receipt No.</label><input type="text" id="payNote" placeholder="Note Dalein" />
+<div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closePaymentModal()">Band Karein</button><button class="btn btn-green" onclick="savePayment()">✅ Payment Save Karein</button></div>
+</div></div>
+
+<div id="receiptModal" class="modal-backdrop hidden"><div class="modal"><div id="receiptContent"></div>
+<div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeReceiptModal()">Band Karein</button><button class="btn btn-green" onclick="window.print()">🖨️ Print / PDF</button></div>
+</div></div>
+<div id="historyModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce">📜 Payment History</h3><div id="historyContent"></div>
+<div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeHistoryModal()">Band Karein</button></div></div></div>
+<div id="passModal" class="modal-backdrop hidden"><div class="modal"><h3 style="margin-top:0;color:#7e22ce">🔑 Password Badlein</h3>
+<label>Purana Password</label><input type="password" id="oldPass" />
+<label>Naya Password</label><input type="password" id="newPass" />
+<div class="toolbar" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-outline" onclick="closePassModal()">Band Karein</button><button class="btn btn-green" onclick="changePassword()">✅ Badlein</button></div>
+</div></div>
+
+<script>
+let customers=[],payments=[],currentUser=null,currentCustomerCode=null,currentFilter='ALL',editingCustCode=null;
+const MAIN_RATE=2, ADMIN_ID='admin', ADMIN_PASS='1234';
+const $=id=>document.getElementById(id);
+const inr=n=>{try{return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}catch(e){return '₹'+(n||0)}};
+const todayISO=()=>new Date().toISOString().slice(0,10);
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function saveData(){try{localStorage.setItem('swati_customers',JSON.stringify(customers));localStorage.setItem('swati_payments',JSON.stringify(payments))}catch(e){}}
+function loadData(){try{customers=JSON.parse(localStorage.getItem('swati_customers')||'[]');payments=JSON.parse(localStorage.getItem('swati_payments')||'[]')}catch(e){customers=[];payments=[]}}
+function getCustomer(code){return customers.find(c=>c.code===code)}
+function customerTotalPaid(code){return payments.filter(p=>p.custCode===code).reduce((s,p)=>s+Number(p.amount||0),0)}
+function customerTotalInterest(code){return payments.filter(p=>p.custCode===code&&(p.type==='INTEREST'||p.type==='EMI')).reduce((s,p)=>s+Number(p.amount||0),0)}
+function loanBalance(c){let pp=payments.filter(p=>p.custCode===c.code&&p.type==='PRINCIPAL').reduce((s,p)=>s+Number(p.amount||0),0);let ex=payments.filter(p=>p.custCode===c.code&&p.type==='EXTRA').reduce((s,p)=>s+Number(p.amount||0),0);return Math.max(0,Number(c.loanAmount||0)-pp-ex)}
+function interestDue(c){let start=new Date(c.date||todayISO());let now=new Date();let months=(now.getFullYear()-start.getFullYear())*12+(now.getMonth()-start.getMonth())+1;if(months<1)months=1;let paid=new Set(payments.filter(p=>p.custCode===c.code&&(p.type==='INTEREST'||p.type==='EMI')).map(p=>p.month));let due=0;for(let i=0;i<months;i++){let d=new Date(start.getFullYear(),start.getMonth()+i,1);let k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!paid.has(k))due++}return due*Number(c.monthlyInterest||0)}
+function profitFor(c){let ti=customerTotalInterest(c.code);let tp=customerTotalPaid(c.code);let bal=loanBalance(c);let profit=tp-bal>0?tp-Number(c.loanAmount||0):0;if(ti>0){let main=ti*MAIN_RATE/Number(c.rate||2);profit+=Math.max(0,ti-main)}return Math.max(0,profit)}
+function isPaid(c){return interestDue(c)<=0}
+function getPeriodFilter(){return {mode:$('viewMode').value,month:$('selectedMonth').value,year:$('selectedYear').value}}
+function inPeriod(p){let f=getPeriodFilter();if(f.mode==='ALL_TIME')return true;if(f.mode==='YEAR')return String(p.date||'').startsWith(String(f.year));if(f.mode==='MONTH'){if(!f.month)return true;return String(p.date||'').startsWith(f.month)}return true}
+function periodPaid(c){return payments.filter(p=>p.custCode===c.code&&inPeriod(p)).reduce((s,p)=>s+Number(p.amount||0),0)}
+function handleLogin(){let role=$('loginRole').value;let id=$('loginId').value.trim();let pass=$('loginPass').value.trim();if(role==='ADMIN'){if(id===ADMIN_ID&&(pass===localStorage.getItem('swati_admin_pass')||pass===ADMIN_PASS)){currentUser={role:'ADMIN',name:'Top Admin',code:'ADMIN'};showApp();return}alert('Admin ID ya Password galat hai!');return}let c=customers.find(x=>x.code===id||x.mobile===id);if(!c){alert('Customer nahi mila!');return}if(c.pass!==pass){alert('Password galat hai!');return}currentUser={role:'CUSTOMER',name:c.name,code:c.code};showApp()}
+function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('loggedUserLabel').textContent='Logged in: '+currentUser.name+' ('+currentUser.role+')';renderAll()}
+function logout(){currentUser=null;$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
+function setFilter(f){currentFilter=f;renderAll()}
+function autoInterest(){let loan=Number($('custLoanAmount').value||0);$('custMonthlyInterest').value=Math.round(loan*2/100)}
+function renderAll(){if(!currentUser)return;let q=($('searchInput').value||'').toLowerCase();let list=customers.filter(c=>{if(currentUser.role==='CUSTOMER'&&c.code!==currentUser.code)return false;if(q&&!(c.code.toLowerCase().includes(q)||c.name.toLowerCase().includes(q)||String(c.mobile).includes(q)||String(c.aadhar).includes(q)||String(c.email||'').toLowerCase().includes(q)||String(c.address||'').toLowerCase().includes(q)))return false;if(currentFilter==='PAID'&&!isPaid(c))return false;if(currentFilter==='DUE'&&isPaid(c))return false;if(currentFilter==='PROFIT'&&profitFor(c)<=0)return false;return true});renderSummary(list);renderTable(list)}
+function renderSummary(list){let tl=list.reduce((s,c)=>s+Number(c.loanAmount||0),0);let tb=list.reduce((s,c)=>s+loanBalance(c),0);let tp=list.reduce((s,c)=>s+periodPaid(c),0);let pr=list.reduce((s,c)=>s+profitFor(c),0);let due=list.filter(c=>!isPaid(c)).length;$('summaryCards').innerHTML='<div class="stat-box"><div class="stat-title">Total Loan Diya</div><div class="stat-val">'+inr(tl)+'</div><div class="stat-sub">'+list.length+' Customers</div></div><div class="stat-box"><div class="stat-title">Is Avadhi me Jama</div><div class="stat-val">'+inr(tp)+'</div><div class="stat-sub">Total Collection</div></div><div class="stat-box"><div class="stat-title">Bacha Balance</div><div class="stat-val">'+inr(tb)+'</div><div class="stat-sub">'+due+' Dues Baki</div></div><div class="stat-box"><div class="stat-title">Total Profit</div><div class="stat-val">'+inr(pr)+'</div><div class="stat-sub">Extra Profit</div></div>'}
+function renderTable(list){let tb=$('customerTableBody');if(!list.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b">Koi customer nahi mila.</td></tr>';return}tb.innerHTML=list.map(c=>{let bal=loanBalance(c);let due=interestDue(c);let paid=periodPaid(c);let prof=profitFor(c);let status=isPaid(c)?'<span class="badge badge-paid">Paid ✅</span>':'<span class="badge badge-due">Dues ⚠️</span>';let photo=c.photoUrl||'https://ui-avatars.com/api/?name='+encodeURIComponent(c.name)+'&background=7e22ce&color=fff';let wa='https://wa.me/91'+String(c.mobile||'').replace(/\D/g,'');return '<tr><td><div style="display:flex;align-items:center;gap:8px"><img src="'+photo+'" class="avatar" onerror="this.src=\'https://ui-avatars.com/api/?name='+encodeURIComponent(c.name)+'\'"><div><b>'+esc(c.code)+'</b><br><small>'+esc(c.date||'')+'</small></div></div></td><td><b>'+esc(c.name)+'</b><br><small>'+esc(c.address||'')+' | '+(c.branch||'')+'</small></td><td>'+esc(c.mobile)+'<br><small>Aadhar: '+esc(c.aadhar)+'</small><br><small>'+esc(c.email||'')+'</small></td><td><b>'+inr(bal)+'</b><br><small>Total: '+inr(c.loanAmount)+'</small></td><td>'+(c.rate||2)+'%<br><b style="color:#b91c1c">'+inr(due)+'</b></td><td>'+inr(paid)+'</td><td>'+status+'<br><span class="badge badge-profit">Profit: '+inr(prof)+'</span></td><td><div class="action-group"><button class="btn btn-green" onclick="openPaymentModal(\''+c.code+'\')">💰 Payment</button><a href="'+wa+'" target="_blank"><button class="btn btn-wa" type="button">💬 WhatsApp</button></a><button class="btn" onclick="openCustomerModal(\''+c.code+'\')">✏️ Edit</button><button class="btn btn-amber" onclick="openHistoryModal(\''+c.code+'\')">📜 History</button><button class="btn btn-red" onclick="deleteCustomer(\''+c.code+'\')">🗑️</button></div></td></tr>'}).join('')}
+function openCustomerModal(code){editingCustCode=code||null;$('custModalTitle').textContent=code?'Customer Edit Karo':'Naya Customer';let sel=$('custUpline');sel.innerHTML='<option value="">Koi Upline Nahi</option>'+customers.map(c=>'<option value="'+c.code+'">'+esc(c.code)+' - '+esc(c.name)+'</option>').join('');if(code){let c=getCustomer(code);$('custPhotoUrl').value=c.photoUrl||'';$('custAadharPhoto').value=c.aadharPhoto||'';$('custName').value=c.name;$('custMobile').value=c.mobile;$('custEmail').value=c.email||'';$('custAddress').value=c.address||'';$('custAadhar').value=c.aadhar;$('custPass').value=c.pass;$('custCode').value=c.code;$('custLoanAmount').value=c.loanAmount;$('custMonthlyInterest').value=c.monthlyInterest;$('custRate').value=c.rate;$('custDate').value=c.date;$('custUpline').value=c.upline||'';$('custBranch').value=c.branch||'';$('custNote').value=c.note||''}else{$('custPhotoUrl').value='';$('custAadharPhoto').value='';$('custName').value='';$('custMobile').value='';$('custEmail').value='';$('custAddress').value='';$('custAadhar').value='';$('custPass').value='';$('custCode').value='Auto - Save par banega';$('custLoanAmount').value='';$('custMonthlyInterest').value='';$('custRate').value=2;$('custDate').value=todayISO();$('custUpline').value='';$('custBranch').value='';$('custNote').value='';$('custPhotoPreview').style.display='none';$('custAadharPreview').style.display='none'}$('customerModal').classList.remove('hidden')}
+function closeCustomerModal(){$('customerModal').classList.add('hidden')}
+function previewPhoto(inp,hiddenId,imgId){let f=inp.files[0];if(!f)return;if(f.size>5*1024*1024){alert('Photo 5MB se bada hai!');return}let r=new FileReader();r.onload=e=>{let img=$(imgId);img.src=e.target.result;img.style.display='block';$(hiddenId).value=e.target.result};r.readAsDataURL(f)}
+function saveCustomer(){let name=$('custName').value.trim();let mobile=$('custMobile').value.trim();let aadhar=$('custAadhar').value.trim();let pass=$('custPass').value.trim();let loan=Number($('custLoanAmount').value||0);let monthly=Math.round(loan*2/100);let rate=2;let date=$('custDate').value||todayISO();if(!name||!mobile||!aadhar||!pass){alert('Name, Mobile, Aadhar, Password zaroori hai!');return}if(mobile.length!==10){alert('Mobile 10 ank ka hona chahiye!');return}if(aadhar.length!==12){alert('Aadhar 12 ank ka hona chahiye!');return}if(pass.length<4){alert('Password kam se kam 4 ank ka rakho!');return}if(!editingCustCode&&loan<=0){alert('Loan Amount dalo!');return}let extra={email:$('custEmail').value.trim(),address:$('custAddress').value.trim(),upline:$('custUpline').value,branch:$('custBranch').value,note:$('custNote').value,photoUrl:$('custPhotoUrl').value,aadharPhoto:$('custAadharPhoto').value};if(editingCustCode){let c=getCustomer(editingCustCode);Object.assign(c,{name,mobile,aadhar,pass,loanAmount:loan,monthlyInterest:monthly,rate,date,...extra})}else{let maxNum=100;customers.forEach(x=>{let n=Number(String(x.code||'').replace('C-',''));if(n>maxNum)maxNum=n});let code='C-'+(maxNum+1);customers.push({code,name,mobile,aadhar,pass,loanAmount:loan,monthlyInterest:monthly,rate,date,createdAt:todayISO(),...extra})}saveData();closeCustomerModal();renderAll();alert('Customer Save ho gaya!')}
+function deleteCustomer(code){if(currentUser.role!=='ADMIN'){alert('Sirf Admin delete kar sakta hai!');return}if(!confirm('Kya sach me '+code+' ko delete karna hai?'))return;customers=customers.filter(c=>c.code!==code);payments=payments.filter(p=>p.custCode!==code);saveData();renderAll()}
+function openPaymentModal(code){currentCustomerCode=code;let c=getCustomer(code);$('payCustInfo').textContent=c.code+' - '+c.name+' | Balance: '+inr(loanBalance(c))+' | Due: '+inr(interestDue(c));$('payAmount').value='';$('payMonth').value=new Date().toISOString().slice(0,7);$('payNote').value='';$('paymentModal').classList.remove('hidden')}
+function closePaymentModal(){$('paymentModal').classList.add('hidden')}
+function savePayment(){let c=getCustomer(currentCustomerCode);if(!c)return;let amt=Number($('payAmount').value||0);if(amt<=0){alert('Sahi Amount dalo!');return}let type=$('payType').value;let month=$('payMonth').value;let date=month?month+'-01':todayISO();payments.push({id:Date.now(),custCode:c.code,amount:amt,type,month,date,method:$('payMethod').value,note:$('payNote').value,rate:2});saveData();closePaymentModal();renderAll();showReceipt(c,payments[payments.length-1])}
+function showReceipt(c,p){$('receiptContent').innerHTML='<div class="receipt-box"><h3>Swati Finance Management</h3><p style="text-align:center;font-size:12px;color:#64748b;margin:0">Payment Receipt</p><div class="receipt-row"><span>Customer:</span><b>'+esc(c.name)+' ('+esc(c.code)+')</b></div><div class="receipt-row"><span>Mobile:</span><b>'+esc(c.mobile)+'</b></div><div class="receipt-row"><span>Address:</span><b>'+esc(c.address||'-')+'</b></div><div class="receipt-row"><span>Type:</span><b>'+esc(p.type)+'</b></div><div class="receipt-row"><span>Amount:</span><b>'+inr(p.amount)+'</b></div><div class="receipt-row"><span>Method:</span><b>'+esc(p.method)+'</b></div><div class="receipt-row"><span>Date:</span><b>'+esc(p.date)+'</b></div><div class="receipt-row"><span>Note:</span><b>'+esc(p.note||'-')+'</b></div><div class="receipt-row"><span>Bacha Balance:</span><b>'+inr(loanBalance(c))+'</b></div><p style="text-align:center;font-size:11px;color:#64748b">Dhanyavaad! Ye receipt sambhal kar rakhe.</p></div>';$('receiptModal').classList.remove('hidden')}
+function closeReceiptModal(){$('receiptModal').classList.add('hidden')}
+function openHistoryModal(code){let list=payments.filter(p=>!code||p.custCode===code);list.sort((a,b)=>String(b.date).localeCompare(String(a.date)));let html=list.length?'<table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Method</th></tr></thead><tbody>'+list.map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.custCode)+'</td><td>'+esc(p.type)+'</td><td>'+inr(p.amount)+'</td><td>'+esc(p.method||'')+'</td></tr>').join('')+'</tbody></table>':'<p style="text-align:center;color:#64748b">Koi history nahi hai.</p>';$('historyContent').innerHTML=html;$('historyModal').classList.remove('hidden')}
+function closeHistoryModal(){$('historyModal').classList.add('hidden')}
+function openPassModal(){$('passModal').classList.remove('hidden')}
+function closePassModal(){$('passModal').classList.add('hidden')}
+function changePassword(){let oldP=$('oldPass').value;let newP=$('newPass').value;if(currentUser.role==='ADMIN'){let saved=localStorage.getItem('swati_admin_pass')||ADMIN_PASS;if(oldP!==saved){alert('Purana password galat hai!');return}localStorage.setItem('swati_admin_pass',newP);alert('Admin password badal gaya!');closePassModal();return}let c=getCustomer(currentUser.code);if(c.pass!==oldP){alert('Purana password galat hai!');return}c.pass=newP;saveData();alert('Password badal gaya!');closePassModal()}
+function exportBackupJSON(){let data={customers,payments,exportedAt:new Date().toISOString()};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='swati-backup-'+todayISO()+'.json';a.click()}
+function importBackupJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=ev=>{try{let d=JSON.parse(ev.target.result);if(d.customers)customers=d.customers;if(d.payments)payments=d.payments;saveData();renderAll();alert('Backup Load ho gaya!')}catch(err){alert('Backup file galat hai!')}};r.readAsText(f)}
+function exportExcelCSV(){let rows=[['Code','Name','Mobile','Email','Address','Aadhar','Loan','Balance','Due Interest','Paid Period','Profit']];customers.forEach(c=>{rows.push([c.code,c.name,c.mobile,c.email||'',c.address||'',c.aadhar,c.loanAmount,loanBalance(c),interestDue(c),periodPaid(c),profitFor(c)])});let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='swati-customers-'+todayISO()+'.csv';a.click()}
+function init(){loadData();$('selectedMonth').value=new Date().toISOString().slice(0,7);if(customers.length===0){customers=[{code:'C-101',name:'Demo Customer',mobile:'9876543210',email:'demo@gmail.com',address:'Delhi',aadhar:'123456789012',pass:'1111',loanAmount:20000,monthlyInterest:400,rate:2,date:todayISO(),upline:'',branch:'Delhi',note:'Demo',photoUrl:'',aadharPhoto:'',createdAt:todayISO()}];saveData()}renderAll()}
+init();
+</script>
+</body>
+</html>
