@@ -1,0 +1,15 @@
+{
+  "name": "Swati Finance Management",
+  "short_name": "Swati Finance",
+  "start_url": "/swati-finance/",
+  "display": "standalone",
+  "background_color": "#7e22ce",
+  "theme_color": "#7e22ce",
+  "icons": [
+    {
+      "src": "logo.png.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
